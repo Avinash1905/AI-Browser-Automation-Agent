@@ -1,0 +1,39 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      AIBA_ENV: development
+      AIBA_LOG_LEVEL: INFO
+      AIBA_JSON_LOGS: "true"
+      AIBA_BROWSER_HEADLESS: "true"
+      AIBA_DATABASE_URL: postgresql://aiba:aiba@postgres:5432/aiba
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: aiba
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aiba}
+      POSTGRES_DB: aiba
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aiba -d aiba"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
