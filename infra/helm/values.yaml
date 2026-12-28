@@ -1,0 +1,47 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/example/aiba
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+ingress:
+  enabled: false
+  className: nginx
+  hosts:
+    - host: aiba.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+
+env:
+  AIBA_ENV: production
+  AIBA_LOG_LEVEL: INFO
+  AIBA_JSON_LOGS: "true"
+  AIBA_BROWSER_HEADLESS: "true"
+  AIBA_AGENT_MAX_STEPS: "50"
+  AIBA_AGENT_SELF_HEAL_THRESHOLD: "0.65"
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 8
+  targetCPUUtilizationPercentage: 70
+
+securityContext:
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
